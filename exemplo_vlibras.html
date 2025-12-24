@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Transcrição em Tempo Real - VLibras</title>
+    <script src="https://vlibras.gov.br/app/vlibras-plugin.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        h1 {
+            color: #333;
+            text-align: center;
+        }
+        
+        #transcricao {
+            background: #e8f4f8;
+            padding: 20px;
+            border-radius: 5px;
+            min-height: 100px;
+            font-size: 1.2em;
+            line-height: 1.6;
+            margin: 20px 0;
+        }
+        
+        .timestamp {
+            color: #666;
+            font-size: 0.9em;
+            text-align: right;
+            margin-top: 10px;
+        }
+        
+        .status {
+            text-align: center;
+            padding: 10px;
+            background: #d4edda;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        
+        .historico {
+            margin-top: 30px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .historico-item {
+            background: #f8f9fa;
+            padding: 10px;
+            margin: 5px 0;
+            border-left: 3px solid #007bff;
+            font-size: 0.9em;
+        }
+    </style>
+</head>
+<body>
+    <div vw class="enabled">
+        <div vw-access-button class="active"></div>
+        <div vw-plugin-wrapper>
+            <div class="vw-plugin-top-wrapper"></div>
+        </div>
+    </div>
+    
+    <div class="container">
+        <h1>Transcrição em Tempo Real com Libras</h1>
+        
+        <div class="status" id="status">
+            Aguardando primeira transcrição...
+        </div>
+        
+        <div id="transcricao">
+            <p style="color: #999; text-align: center;">
+                Inicie o script Python para começar a transcrição.
+            </p>
+        </div>
+        
+        <div class="timestamp" id="timestamp"></div>
+        
+        <h3>Histórico</h3>
+        <div class="historico" id="historico"></div>
+    </div>
+
+    <script>
+        new window.VLibras.Widget('https://vlibras.gov.br/app');
+
+        let ultimoTimestamp = null;
+
+        async function atualizarTranscricao() {
+            try {
+                const response = await fetch('transcricao.json');
+                const dados = await response.json();
+                
+                if (dados.timestamp !== ultimoTimestamp) {
+                    ultimoTimestamp = dados.timestamp;
+                    
+                    document.getElementById('transcricao').textContent = dados.ultimo_texto;
+                    
+                    const data = new Date(dados.timestamp);
+                    document.getElementById('timestamp').textContent = 
+                        `Atualizado em: ${data.toLocaleString('pt-BR')}`;
+                    
+                    document.getElementById('status').textContent = 'Transcrição ativa';
+                    document.getElementById('status').style.background = '#d4edda';
+                    
+                    atualizarHistorico(dados.historico);
+                }
+            } catch (error) {
+                document.getElementById('status').textContent = 
+                    'Aguardando arquivo JSON...';
+                document.getElementById('status').style.background = '#fff3cd';
+            }
+        }
+        function atualizarHistorico(historico) {
+            const historicoDiv = document.getElementById('historico');
+            historicoDiv.innerHTML = '';
+            
+            // exibe últimas 10 entradas
+            const recentes = historico.slice(-10).reverse();
+            
+            recentes.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'historico-item';
+                
+                const data = new Date(item.timestamp);
+                div.innerHTML = `
+                    <strong>${data.toLocaleTimeString('pt-BR')}</strong><br>
+                    ${item.texto}
+                `;
+                
+                historicoDiv.appendChild(div);
+            });
+        }
+
+        // Atualiza a cada 500ms
+        setInterval(atualizarTranscricao, 500);
+        atualizarTranscricao();
+    </script>
+</body>
+</html>
